@@ -1,25 +1,97 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import {
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import KartuKontak from '@/components/KartuKontak';
 import { WARNA } from '@/constants/warna';
 import { DAFTAR_KONTAK } from '@/data/kontak';
 
-// Tantangan: urut berdasarkan nama depan (A sampai Z).
-const KONTAK_URUT = [...DAFTAR_KONTAK].sort((a, b) =>
-  a.firstName.localeCompare(b.firstName)
-);
-
 export default function Beranda() {
-  return (
-    <ScrollView style={styles.layar} contentContainerStyle={styles.isi}>
-      <Text style={styles.sapaan}>Halo, selamat datang 👋</Text>
-      <Text style={styles.judul}>Direktori kontakmu</Text>
+  const [penting, setPenting] = useState([]);
+  const [kataKunci, setKataKunci] = useState('');
+  const [urutNaik, setUrutNaik] = useState(true);
 
-      <View>
-        {KONTAK_URUT.map((kontak) => (
-          <KartuKontak key={kontak.id} kontak={kontak} />
-        ))}
+  function ubahPenting(id) {
+    if (penting.includes(id)) {
+      setPenting(penting.filter((idPenting) => idPenting !== id));
+    } else {
+      setPenting([...penting, id]);
+    }
+  }
+
+  const kata = kataKunci.toLowerCase();
+
+  // filter menghasilkan array baru, jadi sort di bawah tidak mengubah data asli.
+  const kontakTampil = DAFTAR_KONTAK.filter((kontak) =>
+    `${kontak.firstName} ${kontak.lastName}`.toLowerCase().includes(kata)
+  ).sort((a, b) =>
+    urutNaik
+      ? a.firstName.localeCompare(b.firstName)
+      : b.firstName.localeCompare(a.firstName)
+  );
+
+  return (
+    <View style={styles.layar}>
+      <View style={styles.kepala}>
+        <Text style={styles.sapaan}>Halo, selamat datang 👋</Text>
+        <Text style={styles.judul}>Direktori kontakmu</Text>
+
+        <View style={styles.kotakCari}>
+          <Ionicons name="search" size={20} color={WARNA.teksRedup} />
+          <TextInput
+            style={styles.inputCari}
+            placeholder="Cari nama kontak..."
+            placeholderTextColor={WARNA.teksRedup}
+            value={kataKunci}
+            onChangeText={setKataKunci}
+          />
+          {kataKunci !== '' && (
+            <Pressable onPress={() => setKataKunci('')} hitSlop={8}>
+              <Ionicons name="close-circle" size={20} color={WARNA.teksRedup} />
+            </Pressable>
+          )}
+        </View>
+
+        <View style={styles.barisInfo}>
+          <Text style={styles.jumlah}>{kontakTampil.length} kontak ditemukan</Text>
+          <Pressable
+            style={styles.tombolUrut}
+            onPress={() => setUrutNaik(!urutNaik)}
+          >
+            <Ionicons name="swap-vertical" size={16} color={WARNA.utama} />
+            <Text style={styles.teksUrut}>{urutNaik ? 'A-Z' : 'Z-A'}</Text>
+          </Pressable>
+        </View>
       </View>
-    </ScrollView>
+
+      <FlatList
+        data={kontakTampil}
+        keyExtractor={(kontak) => kontak.id.toString()}
+        contentContainerStyle={styles.isiDaftar}
+        renderItem={({ item }) => (
+          <KartuKontak
+            kontak={item}
+            penting={penting.includes(item.id)}
+            onTekanPenting={() => ubahPenting(item.id)}
+          />
+        )}
+        ListEmptyComponent={
+          <View style={styles.kosong}>
+            <Ionicons name="search-outline" size={56} color={WARNA.garis} />
+            <Text style={styles.judulKosong}>Kontak tidak ditemukan</Text>
+            <Text style={styles.teksKosong}>
+              Coba kata kunci lain, misalnya nama depan atau nama belakang.
+            </Text>
+          </View>
+        }
+      />
+    </View>
   );
 }
 
@@ -27,8 +99,9 @@ const styles = StyleSheet.create({
   layar: {
     flex: 1,
   },
-  isi: {
-    padding: 16,
+  kepala: {
+    paddingHorizontal: 16,
+    paddingTop: 16,
   },
   sapaan: {
     fontSize: 14,
@@ -40,5 +113,66 @@ const styles = StyleSheet.create({
     color: WARNA.teks,
     marginTop: 4,
     marginBottom: 16,
+  },
+  kotakCari: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: WARNA.kartu,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: WARNA.garis,
+    paddingHorizontal: 12,
+  },
+  inputCari: {
+    flex: 1,
+    paddingVertical: 12,
+    fontSize: 15,
+    color: WARNA.teks,
+  },
+  barisInfo: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 12,
+    marginBottom: 12,
+  },
+  jumlah: {
+    fontSize: 13,
+    color: WARNA.teksRedup,
+  },
+  tombolUrut: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: WARNA.utamaMuda,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  teksUrut: {
+    fontSize: 13,
+    fontWeight: 'bold',
+    color: WARNA.utama,
+  },
+  isiDaftar: {
+    paddingHorizontal: 16,
+  },
+  kosong: {
+    alignItems: 'center',
+    paddingTop: 48,
+    paddingHorizontal: 32,
+  },
+  judulKosong: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: WARNA.teks,
+    marginTop: 12,
+  },
+  teksKosong: {
+    fontSize: 14,
+    color: WARNA.teksRedup,
+    textAlign: 'center',
+    marginTop: 4,
   },
 });

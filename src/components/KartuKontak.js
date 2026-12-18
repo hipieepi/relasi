@@ -1,8 +1,8 @@
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { WARNA } from '@/constants/warna';
 
-export default function KartuKontak({ kontak }) {
+export default function KartuKontak({ kontak, penting, onTekanPenting }) {
   return (
     <View style={styles.kartu}>
       <Image source={{ uri: kontak.image }} style={styles.foto} />
@@ -23,6 +23,13 @@ export default function KartuKontak({ kontak }) {
           </Text>
         </View>
       </View>
+      <Pressable onPress={onTekanPenting} hitSlop={8}>
+        <Ionicons
+          name={penting ? 'star' : 'star-outline'}
+          size={24}
+          color={penting ? WARNA.bintang : WARNA.teksRedup}
+        />
+      </Pressable>
     </View>
   );
 }
