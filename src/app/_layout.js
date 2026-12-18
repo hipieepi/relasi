@@ -16,6 +16,7 @@ export default function LayoutUtama() {
         }}
       >
         <Stack.Screen name="index" options={{ title: 'Relasi' }} />
+        <Stack.Screen name="kontak/[id]" options={{ title: 'Detail Kontak' }} />
       </Stack>
     </>
   );

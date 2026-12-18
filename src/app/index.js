@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   FlatList,
   Pressable,
@@ -7,15 +7,38 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import KartuKontak from '@/components/KartuKontak';
+import { LayarError, LayarMemuat } from '@/components/LayarStatus';
 import { WARNA } from '@/constants/warna';
-import { DAFTAR_KONTAK } from '@/data/kontak';
+import { ambilDaftarKontak } from '@/lib/api';
 
 export default function Beranda() {
+  const router = useRouter();
+  const [daftarKontak, setDaftarKontak] = useState([]);
+  const [memuat, setMemuat] = useState(true);
+  const [pesanError, setPesanError] = useState('');
   const [penting, setPenting] = useState([]);
   const [kataKunci, setKataKunci] = useState('');
   const [urutNaik, setUrutNaik] = useState(true);
+
+  async function muatKontak() {
+    setMemuat(true);
+    setPesanError('');
+    try {
+      const data = await ambilDaftarKontak();
+      setDaftarKontak(data);
+    } catch (error) {
+      setPesanError(error.message);
+    } finally {
+      setMemuat(false);
+    }
+  }
+
+  useEffect(() => {
+    muatKontak();
+  }, []);
 
   function ubahPenting(id) {
     if (penting.includes(id)) {
@@ -25,16 +48,26 @@ export default function Beranda() {
     }
   }
 
+  if (memuat) {
+    return <LayarMemuat />;
+  }
+
+  if (pesanError) {
+    return <LayarError pesan={pesanError} onCobaLagi={muatKontak} />;
+  }
+
   const kata = kataKunci.toLowerCase();
 
   // filter menghasilkan array baru, jadi sort di bawah tidak mengubah data asli.
-  const kontakTampil = DAFTAR_KONTAK.filter((kontak) =>
-    `${kontak.firstName} ${kontak.lastName}`.toLowerCase().includes(kata)
-  ).sort((a, b) =>
-    urutNaik
-      ? a.firstName.localeCompare(b.firstName)
-      : b.firstName.localeCompare(a.firstName)
-  );
+  const kontakTampil = daftarKontak
+    .filter((kontak) =>
+      `${kontak.firstName} ${kontak.lastName}`.toLowerCase().includes(kata)
+    )
+    .sort((a, b) =>
+      urutNaik
+        ? a.firstName.localeCompare(b.firstName)
+        : b.firstName.localeCompare(a.firstName)
+    );
 
   return (
     <View style={styles.layar}>
@@ -78,6 +111,7 @@ export default function Beranda() {
           <KartuKontak
             kontak={item}
             penting={penting.includes(item.id)}
+            onTekan={() => router.push(`/kontak/${item.id}`)}
             onTekanPenting={() => ubahPenting(item.id)}
           />
         )}
